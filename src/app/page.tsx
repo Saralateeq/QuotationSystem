@@ -1,5 +1,6 @@
 import Link from "next/link";
-
+import { supabase } from "@/lib/supabase";
+import LogoutButton from "@/components/LogoutButton";
 const shortcuts = [
   {
     title: "عرض سعر جديد",
@@ -104,6 +105,8 @@ export default function HomePage() {
           </nav>
 
           <div className="border-t border-slate-100 p-5">
+  <LogoutButton />
+
             
           </div>
         </aside>
