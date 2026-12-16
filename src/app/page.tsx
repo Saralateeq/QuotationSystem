@@ -58,9 +58,16 @@ export default function HomePage() {
         <aside className="hidden w-64 shrink-0 border-l border-slate-200 bg-white lg:flex lg:flex-col">
           <div className="border-b border-slate-100 px-6 py-7">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-950 text-xl font-bold text-white">
-                A
-              </div>
+              
+ 
+<div className="flex h-12 w-12 shrink-0 items-center justify-center">
+  <img
+    src="/images/company-certificates/شعار الشركه.jpeg"
+    width={20}
+  height={20}
+  className="h-20 w-20 object-contain"
+  />
+</div>
 
               <div>
                 <h2 className="font-bold text-slate-900">
@@ -97,11 +104,7 @@ export default function HomePage() {
           </nav>
 
           <div className="border-t border-slate-100 p-5">
-            <p className="text-xs leading-6 text-slate-500">
-              نظام إدارة عروض الأسعار
-              <br />
-              شركة عبدالله العزاز وشريكه
-            </p>
+            
           </div>
         </aside>
 
@@ -135,7 +138,7 @@ export default function HomePage() {
             <section className="overflow-hidden rounded-2xl bg-gradient-to-l from-blue-950 to-slate-800 p-6 text-white shadow-sm sm:p-9">
               <div className="max-w-3xl">
                 <p className="text-sm font-semibold text-blue-200">
-                  ABDULLAH AL AZZAZ & PARTNER LTD.
+                  ABDULLAH AL AZZAZ & PARTNER LTD
                 </p>
 
                 <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
@@ -170,7 +173,7 @@ export default function HomePage() {
                     className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-md"
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl font-bold text-blue-950 transition group-hover:bg-blue-950 group-hover:text-white">
+                      <div className="flex h-30 w-30 items-center justify-center rounded-xl bg-blue-50 text-2xl font-bold text-blue-950 transition group-hover:bg-blue-950 group-hover:text-white">
                         {item.icon}
                       </div>
 

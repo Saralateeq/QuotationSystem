@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-
+import Link from "next/link";
+import Image from "next/image";
 type Item = {
   name: string;
   unit: string;
@@ -1521,7 +1522,7 @@ let customer = foundCustomer;
               <p className="print-company">شركة عبدالله العزاز وشريكه المحدودة</p>
               <p>المدير العام</p>
               <div className="signature-space" aria-hidden="true" />
-              <p>م/ سعد القطرنجي</p>
+              <p>م/ سعد عبدالواحد القطرنجي</p>
             </div>
           </div>
         </section>
