@@ -1239,7 +1239,7 @@ let customer = foundCustomer;
                   autoComplete="off"
                   onFocus={() => setShowCustomerOptions(true)}
                   onChange={(e) => updateField("customer", e.target.value)}
-                  placeholder="اكتبي جزءًا من اسم الشركة، مثل: عبدالله أو العزاز"
+                  placeholder="اكتب اسم الشركة"
                 />
               </label>
               {showCustomerOptions && customerOptions.length > 0 && (
@@ -1287,7 +1287,7 @@ let customer = foundCustomer;
       <textarea
         value={fields.description}
         onChange={(e) => updateField("description", e.target.value)}
-        placeholder="اكتبي وصف العرض هنا..."
+        placeholder="اكتب وصف العرض هنا..."
         rows={3}
         className="w-full resize-y bg-white px-3 py-3 text-sm leading-6 text-slate-800 outline-none"
       />

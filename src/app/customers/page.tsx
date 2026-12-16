@@ -153,7 +153,7 @@ export default function CustomersPage() {
           <div>
             <p className="text-sm font-medium text-slate-500">نظام عروض الأسعار</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">إدارة العملاء</h1>
-            <p className="mt-2 text-sm text-slate-600">تُسجَّل الشركة تلقائيًا عند حفظ أول عرض سعر، ومن هنا يمكنك مراجعة بياناتها وعروضها وتعديل بياناتها.</p>
+            
           </div>
         </header>
 

@@ -69,7 +69,7 @@ export default function LoginPage() {
             marginBottom: "28px",
           }}
         >
-          سجّلي الدخول للمتابعة
+          سجّل الدخول للمتابعة
         </p>
 
         <label htmlFor="email">البريد الإلكتروني</label>
