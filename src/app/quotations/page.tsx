@@ -503,11 +503,13 @@ export default function QuotationsPage() {
     }
 
     // البحث عن العميل أو إنشاء عميل جديد
-    let { data: customer, error: customerError } = await supabase
-      .from("customers")
-      .select("id")
-      .eq("name", fields.customer.trim())
-      .maybeSingle();
+    const { data: foundCustomer, error: customerError } = await supabase
+  .from("customers")
+  .select("id")
+  .eq("name", fields.customer.trim())
+  .maybeSingle();
+
+let customer = foundCustomer;
 
     if (customerError) throw customerError;
 

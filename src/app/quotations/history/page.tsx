@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
 type Quotation = {
@@ -57,7 +59,12 @@ export default function QuotationHistoryPage() {
       ? quote.customers[0]?.name
       : quote.customers?.name;
 
-    const text = [quote.quote_number, quote.subject, customer, quote.status]
+    const text = [
+      quote.quote_number,
+      quote.subject,
+      customer,
+      quote.status,
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -83,26 +90,28 @@ export default function QuotationHistoryPage() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <a
+            <Link
               href="/"
               className="text-sm text-slate-500 hover:text-[#173d5b]"
             >
               الرئيسية
-            </a>
+            </Link>
+
             <h1 className="mt-3 text-2xl font-bold text-[#173d5b]">
               سجل عروض الأسعار
             </h1>
+
             <p className="mt-2 text-sm text-slate-500">
               جميع العروض المحفوظة في النظام، مرتبة من الأحدث إلى الأقدم.
             </p>
           </div>
 
-          <a
+          <Link
             href="/quotations"
             className="rounded-xl bg-[#173d5b] px-5 py-3 text-sm font-semibold text-white hover:bg-[#245779]"
           >
             + عرض سعر جديد
-          </a>
+          </Link>
         </header>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
@@ -127,7 +136,9 @@ export default function QuotationHistoryPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="font-semibold text-slate-700">لا توجد عروض لعرضها</p>
+              <p className="font-semibold text-slate-700">
+                لا توجد عروض لعرضها
+              </p>
               <p className="mt-2 text-sm text-slate-500">
                 {search
                   ? "جرّبي البحث بكلمة أخرى."
@@ -195,12 +206,12 @@ export default function QuotationHistoryPage() {
         </section>
 
         <div className="mt-5">
-          <a
+          <Link
             href="/quotations"
             className="text-sm font-semibold text-[#173d5b] hover:underline"
           >
             ← العودة إلى نموذج عرض السعر
-          </a>
+          </Link>
         </div>
       </div>
     </main>
