@@ -1261,35 +1261,45 @@ let customer = foundCustomer;
                 </div>
               )}
             </div>
-            <Field label="موضوع العرض" value={fields.subject} onChange={(v) => updateField("subject", v)} />
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm font-medium text-slate-700">طريقة وصف العرض</span>
-              <select
-                value={fields.descriptionMode}
-                onChange={(e) => updateField("descriptionMode", e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
-              >
-                <option value="manual">كتابة يدوية</option>
-                <option value="ready"> اشارة الى طلبكم لتنفيذ اعمال وطرق وسفلتة يسرنا نتقدم لكم بعرضنا كما يلي</option>
-              </select>
-            </label>
+
             <div className="block min-w-0">
-              {fields.descriptionMode === "manual" ? (
-                <Field
-                  label="وصف العرض"
-                  value={fields.description}
-                  onChange={(v) => updateField("description", v)}
-                  multiline
-                />
-              ) : (
-                <label className="block min-w-0">
-                  <span className="mb-1.5 block text-sm font-medium text-slate-700">وصف العرض الجاهز</span>
-                  <div className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm leading-6 text-slate-700">{READY_DESCRIPTION}</div>
-                </label>
-              )}
-              <p className="mt-1 text-xs text-slate-500">يظهر الوصف المختار تحت السلام مباشرة في الطباعة، وينحفظ مع العرض.</p>
+  <span className="mb-1.5 block text-sm font-medium text-slate-700">
+    وصف العرض
+  </span>
+
+  <div className="overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-100">
+    <select
+      value={fields.descriptionMode}
+      onChange={(e) => {
+  const mode = e.target.value;
+  updateField("descriptionMode", mode);
+  if (mode === "manual") {
+    updateField("description", "");
+  }
+}}
+      className="w-full border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none"
+    >
+      <option value="manual">كتابة يدوية</option>
+      <option value="ready">الوصف الجاهز</option>
+    </select>
+
+    {fields.descriptionMode === "manual" ? (
+      <textarea
+        value={fields.description}
+        onChange={(e) => updateField("description", e.target.value)}
+        placeholder="اكتبي وصف العرض هنا..."
+        rows={3}
+        className="w-full resize-y bg-white px-3 py-3 text-sm leading-6 text-slate-800 outline-none"
+      />
+    ) : (
+      <div className="px-3 py-3 text-sm leading-6 text-slate-700">
+        {READY_DESCRIPTION}
+      </div>
+    )}
+  </div>
             </div>
-            <Field label="مدة صلاحية العرض" value={fields.duration} onChange={(v) => updateField("duration", v)} />
+
+            
             <Field label="عنوان العميل" value={fields.address} onChange={(v) => updateField("address", v)} />
             <Field label="البريد الإلكتروني" type="email" value={fields.email} onChange={(v) => updateField("email", v)} />
             <Field label="الشخص المسؤول" value={fields.contact} onChange={(v) => updateField("contact", v)} />
@@ -1317,7 +1327,6 @@ let customer = foundCustomer;
             <div>
               <h3 className="text-lg font-bold">تفاصيل المواد والأسعار</h3>
               <p className="mt-1 text-sm text-slate-500">
-                أدخلي الكمية وسعر البيع يدويًا؛ الحسابات المرتبطة بهما تلقائية.
               </p>
             </div>
 
@@ -1516,8 +1525,10 @@ let customer = foundCustomer;
               <p className="whitespace-pre-wrap">{fields.terms}</p>
             )}
             {fields.notes.trim() && <p className="whitespace-pre-wrap">ملاحظات: {fields.notes}</p>}
-            <p className="mt-4">نرجو أن ينال عرضنا استحسانكم، ويسعدنا الرد على أي استفسارات أو تقديم أي إيضاحات إضافية.</p>
-            <p>وتفضلوا بقبول خالص التحية والتقدير،</p>
+            
+           <p className="text-center whitespace-nowrap font-bold">
+  وتفضلوا بقبول خالص التحية والتقدير،
+</p>
             <div className="print-signature">
               <p className="print-company">شركة عبدالله العزاز وشريكه المحدودة</p>
               <p>المدير العام</p>
