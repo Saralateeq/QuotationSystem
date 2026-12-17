@@ -1339,7 +1339,7 @@ let customer = foundCustomer;
             </button>
           </div>
 
-          <div className="no-print overflow-x-auto">
+          <div className="no-print hidden md:block overflow-x-auto">
             <table className="w-full min-w-[1100px] border-collapse text-right text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
@@ -1411,6 +1411,114 @@ let customer = foundCustomer;
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* تصميم المواد للجوال */}
+          <div className="no-print space-y-4 md:hidden">
+            {items.map((item, index) => (
+              <div
+                key={index}
+                className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4"
+              >
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h4 className="font-bold text-slate-900">المادة {index + 1}</h4>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(index)}
+                    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700"
+                  >
+                    حذف
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="block min-w-0">
+                    <span className="mb-1.5 block text-sm font-medium text-slate-700">الوصف</span>
+                    <input
+                      value={item.name}
+                      onChange={(e) => updateItem(index, "name", e.target.value)}
+                      className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">اسم الوحدة</span>
+                      <input
+                        value={item.unit}
+                        onChange={(e) => updateItem(index, "unit", e.target.value)}
+                        className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 outline-none focus:border-blue-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">الكمية</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={item.quantity}
+                        onChange={(e) => updateItem(index, "quantity", e.target.value)}
+                        className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 outline-none focus:border-blue-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">سعر الوحدة قبل الضريبة</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={item.unitPrice}
+                        onChange={(e) => updateItem(index, "unitPrice", e.target.value)}
+                        className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 outline-none focus:border-blue-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">سعر البيع شامل الضريبة</span>
+                      <input
+                        value={item.salePrice}
+                        readOnly
+                        className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-base text-slate-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">الإجمالي قبل الضريبة</span>
+                      <input
+                        value={item.subtotal}
+                        readOnly
+                        className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-base text-slate-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">نسبة الضريبة</span>
+                      <input
+                        value={`${TAX_RATE}%`}
+                        readOnly
+                        className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-base text-slate-700"
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className="mb-1.5 block text-sm font-medium text-slate-700">قيمة الضريبة</span>
+                      <input
+                        value={item.taxAmount}
+                        readOnly
+                        className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-base text-slate-700"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                    <span className="block text-sm font-medium text-slate-600">الصافي شامل الضريبة</span>
+                    <span dir="ltr" className="mt-1 block text-xl font-bold text-blue-900">
+                      {money(num(item.net))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="print-letter print-table-wrap hidden">
