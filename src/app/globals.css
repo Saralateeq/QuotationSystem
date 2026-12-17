@@ -24,3 +24,24 @@ body {
 body {
   min-height: 100vh;
 }
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img,
+video,
+table {
+  max-width: 100%;
+}
