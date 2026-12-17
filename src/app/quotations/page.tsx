@@ -342,7 +342,12 @@ export default function QuotationsPage() {
         barcode: String(item.barcode ?? ""),
         quantity: item.quantity == null ? "" : String(item.quantity),
         unitPrice: item.unit_price == null ? "" : String(item.unit_price),
-        salePrice: item.sale_price_including_tax == null ? "" : String(item.sale_price_including_tax),
+        salePrice:
+          item.net != null
+            ? String(item.net)
+            : item.quantity != null && item.unit_price != null
+              ? (num(String(item.quantity)) * num(String(item.unit_price)) * (1 + TAX_RATE / 100)).toFixed(2)
+              : "",
         subtotal: item.subtotal == null ? "" : String(item.subtotal),
         taxPercent: String(TAX_RATE),
         taxAmount: item.tax_amount == null ? "" : String(item.tax_amount),
@@ -452,9 +457,11 @@ export default function QuotationsPage() {
             updated.unitPrice.trim() !== ""
               ? subtotal.toFixed(2)
               : "",
+          // سعر البيع شامل الضريبة يعرض الإجمالي النهائي للكمية بعد إضافة الضريبة.
           salePrice:
+            updated.quantity.trim() !== "" &&
             updated.unitPrice.trim() !== ""
-              ? (unitPrice * (1 + TAX_RATE / 100)).toFixed(2)
+              ? net.toFixed(2)
               : "",
           taxPercent: String(TAX_RATE),
           taxAmount:
