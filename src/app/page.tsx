@@ -163,9 +163,7 @@ export default function HomePage() {
                   ابدأ العمل
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  اختار القسم الذي تريد الانتقال إليه.
-                </p>
+                
               </div>
 
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

@@ -14,8 +14,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ar" dir="rtl">
-      <body>
+    <html lang="ar" dir="rtl" style={{ colorScheme: "light" }}>
+      <body
+        style={{
+          backgroundColor: "#ffffff",
+          color: "#171717",
+          fontFamily: "Arial, Helvetica, sans-serif",
+        }}
+      >
         <AuthGuard>{children}</AuthGuard>
       </body>
     </html>
