@@ -184,7 +184,7 @@ function Field({
   multiline?: boolean;
 }) {
   const className =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100";
+    "w-full box-border rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100";
 
   return (
     <label className="block min-w-0">
@@ -201,7 +201,7 @@ function Field({
         />
       ) : (
         <input
-          className={className}
+          className={`${className} h-[42px] min-h-[42px] ${type === "date" ? "appearance-none leading-5" : ""}`}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -1087,6 +1087,42 @@ let customer = foundCustomer;
           .print-table th, .print-summary th {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
+          }
+
+          /* iPhone Safari print preview: move the number/date above the title box. */
+          @supports (-webkit-touch-callout: none) {
+            .print-quote-number-row {
+              top: 2mm !important;
+            }
+
+            .print-quote-date-row {
+              top: 8mm !important;
+            }
+
+            .print-quote-number-row,
+            .print-quote-date-row {
+              height: 5mm !important;
+              width: 65mm !important;
+              font-size: 10pt !important;
+            }
+
+            .print-quote-number-row strong,
+            .print-quote-date-row strong {
+              left: 0 !important;
+              width: 25mm !important;
+              text-align: left !important;
+              font-size: 10pt !important;
+            }
+
+            .print-quote-number-row::after,
+            .print-quote-date-row::after {
+              left: 27mm !important;
+              font-size: 10pt !important;
+            }
+
+            .print-title {
+              top: 15mm !important;
+            }
           }
         }
       `}</style>
