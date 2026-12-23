@@ -177,7 +177,7 @@ function Field({
   type = "text",
   multiline = false,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
   type?: string;
@@ -1362,7 +1362,11 @@ let customer = foundCustomer;
             <Field label="الشخص المسؤول" value={fields.contact} onChange={(v) => updateField("contact", v)} />
             <Field label="اسم المشروع" value={fields.project} onChange={(v) => updateField("project", v)} />
             <Field label="موقع المشروع" value={fields.location} onChange={(v) => updateField("location", v)} />
-            <Field label="موضوع العرض" value={fields.subject} onChange={(v) => updateField("subject", v)} />
+            <Field
+              label={<>موضوع العرض <span className="text-red-500">*</span></>}
+              value={fields.subject}
+              onChange={(v) => updateField("subject", v)}
+            />
           </div>
 
           <div className="no-print hidden print:block space-y-2 text-xs">
