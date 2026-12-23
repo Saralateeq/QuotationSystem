@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import Image from "next/image";
@@ -244,6 +244,11 @@ function statusFromDb(value: unknown): string {
 export default function QuotationsPage() {
   const [quoteNo, setQuoteNo] = useState("");
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
+  // تظهر ملاحظة التعديل فقط عند فتح عرض محفوظ، لا بعد إنشاء عرض جديد.
+  const [showEditingNotice, setShowEditingNotice] = useState(false);
+  // يمنع أي تحميل قديم من إعادة وضع الصفحة في وضع التعديل بعد اختيار «عرض جديد».
+  const quoteLoadVersionRef = useRef(0);
+  const forceNewQuoteRef = useRef(false);
   const [fields, setFields] = useState<Fields>(initialFields);
   const [items, setItems] = useState<Item[]>([emptyItem()]);
   const [status, setStatus] = useState("مسودة");
@@ -252,39 +257,14 @@ export default function QuotationsPage() {
   const [showCustomerOptions, setShowCustomerOptions] = useState(false);
 
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
-
-      const data = JSON.parse(saved);
-
-      if (data.fields) {
-        const { mobile: _mobile, phone: _phone, salesRep: _salesRep, ...savedFields } = data.fields;
-        setFields({ ...initialFields, ...savedFields });
-      }
-
-      if (Array.isArray(data.items) && data.items.length) {
-        setItems(
-          data.items.map((item: Partial<Item>) => ({
-            ...emptyItem(),
-            ...item,
-            taxPercent: String(TAX_RATE),
-          }))
-        );
-      }
-
-      if (data.status) setStatus(statusFromDb(data.status));
-    } catch {
-      // تجاهل المسودة غير القابلة للقراءة
-    }
-  }, []);
+  
 
   // عند فتح عرض محفوظ من صفحة العملاء، حمّل بيانات العرض ومواده من Supabase.
   useEffect(() => {
     let cancelled = false;
 
     async function loadQuotationFromUrl() {
+      const loadVersion = quoteLoadVersionRef.current;
       const quoteId = new URLSearchParams(window.location.search).get("quoteId");
       if (!quoteId) return;
 
@@ -295,13 +275,11 @@ export default function QuotationsPage() {
         .eq("id", quoteId)
         .single();
 
-      if (cancelled) return;
+      if (cancelled || loadVersion !== quoteLoadVersionRef.current || new URLSearchParams(window.location.search).get("quoteId") !== quoteId) return;
       if (quoteError || !quote) {
         setMessage(`تعذر تحميل عرض السعر: ${quoteError?.message ?? "العرض غير موجود"}`);
         return;
       }
-
-      setEditingQuoteId(quoteId);
 
       const { data: customer } = quote.customer_id
         ? await supabase.from("customers").select("name, address, email").eq("id", quote.customer_id).maybeSingle()
@@ -313,12 +291,15 @@ export default function QuotationsPage() {
         .eq("quotation_id", quoteId)
         .order("sort_order", { ascending: true });
 
-      if (cancelled) return;
+      if (cancelled || loadVersion !== quoteLoadVersionRef.current || new URLSearchParams(window.location.search).get("quoteId") !== quoteId) return;
       if (itemsError) {
-        setMessage(`تم تحميل بيانات العرض لكن تعذر تحميل المواد: ${itemsError.message}`);
-      } else {
-        setMessage(`تم فتح عرض السعر ${quote.quote_number ?? ""}`);
+        setMessage(`تعذر تحميل مواد العرض ${quote.quote_number ?? ""}: ${itemsError.message}. لم يتم استبدال بيانات الجدول الحالية.`);
+        return;
       }
+      setEditingQuoteId(quoteId);
+      setShowEditingNotice(true);
+      forceNewQuoteRef.current = false;
+      setMessage(`تم فتح عرض السعر ${quote.quote_number ?? ""}`);
 
       setQuoteNo(String(quote.quote_number ?? ""));
       setStatus(statusFromDb(quote.status));
@@ -492,11 +473,19 @@ export default function QuotationsPage() {
   }
 
  async function saveDraft() {
+  const targetEditingQuoteId = forceNewQuoteRef.current ? null : editingQuoteId;
   setMessage("جاري حفظ العرض...");
 
   try {
     if (!fields.customer.trim()) {
       setMessage("يرجى إدخال اسم العميل أولًا.");
+      return;
+    }
+
+    // لا تسمح بحفظ رأس العرض أو حذف مواده القديمة إذا كان جدول المواد فارغًا.
+    const validItems = items.filter((item) => item.name.trim() !== "");
+    if (validItems.length === 0) {
+      setMessage("لم يتم الحفظ: أضيفي مادة واحدة على الأقل في جدول العرض أولًا.");
       return;
     }
 
@@ -555,23 +544,24 @@ let customer = foundCustomer;
     };
 
     let quotationId: string;
+    let previousItemIds: string[] = [];
 
-    if (editingQuoteId) {
+    if (targetEditingQuoteId) {
       const { error: updateError } = await supabase
         .from("quotations")
         .update(quotationData)
-        .eq("id", editingQuoteId);
+        .eq("id", targetEditingQuoteId);
 
       if (updateError) throw updateError;
-      quotationId = editingQuoteId;
+      quotationId = targetEditingQuoteId;
 
-      // استبدال المواد القديمة بالمواد الحالية بعد نجاح تحديث العرض.
-      const { error: deleteError } = await supabase
+      // احتفظ بمعرّفات المواد القديمة؛ لا نحذفها قبل التأكد من إدخال البديلة.
+      const { data: previousItems, error: previousItemsError } = await supabase
         .from("quotation_items")
-        .delete()
+        .select("id")
         .eq("quotation_id", quotationId);
-
-      if (deleteError) throw deleteError;
+      if (previousItemsError) throw previousItemsError;
+      previousItemIds = (previousItems ?? []).map((item: { id: string }) => item.id);
     } else {
       // The database trigger assign_quotation_number() generates the number.
       // Do not send quote_number: the trigger rejects manually supplied values.
@@ -584,13 +574,14 @@ let customer = foundCustomer;
       if (error) throw error;
 
       quotationId = data.id;
+      forceNewQuoteRef.current = false;
       setEditingQuoteId(data.id);
+      setShowEditingNotice(false);
       if (data.quote_number) setQuoteNo(data.quote_number);
     }
 
     // حفظ المواد في قاعدة البيانات
-    const savedItems = items
-      .filter((item) => item.name.trim() !== "")
+    const savedItems = validItems
       .map((item, index) => ({
         quotation_id: quotationId,
         item_name: item.name,
@@ -608,12 +599,28 @@ let customer = foundCustomer;
         sort_order: index,
       }));
 
-    if (savedItems.length > 0) {
-      const { error } = await supabase
-        .from("quotation_items")
-        .insert(savedItems);
+    const { data: insertedItems, error: itemsSaveError } = await supabase
+      .from("quotation_items")
+      .insert(savedItems)
+      .select("id, quotation_id");
 
-      if (error) throw error;
+    if (itemsSaveError) throw itemsSaveError;
+    if (!insertedItems || insertedItems.length !== savedItems.length) {
+      throw new Error(`تم حفظ العرض لكن تأكيد حفظ المواد غير مكتمل (${insertedItems?.length ?? 0}/${savedItems.length}).`);
+    }
+    if (insertedItems.some((savedItem) => savedItem.quotation_id !== quotationId)) {
+      throw new Error("تم رفض تأكيد الحفظ: بعض المواد لا ترتبط بمعرّف العرض الصحيح.");
+    }
+
+    // بعد تأكيد حفظ المواد الجديدة فقط، احذف المواد السابقة عند تعديل عرض محفوظ.
+    if (targetEditingQuoteId && previousItemIds.length > 0) {
+      const { error: deletePreviousError } = await supabase
+        .from("quotation_items")
+        .delete()
+        .in("id", previousItemIds);
+      if (deletePreviousError) {
+        throw new Error(`تم حفظ المواد الجديدة، لكن تعذر حذف النسخ السابقة: ${deletePreviousError.message}`);
+      }
     }
 
     // الاحتفاظ بنسخة محلية احتياطية
@@ -623,7 +630,7 @@ let customer = foundCustomer;
     );
 
     setMessage(
-      editingQuoteId
+      targetEditingQuoteId
         ? "تم تحديث عرض السعر المحفوظ بنجاح."
         : "تم حفظ عرض السعر بنجاح في قاعدة البيانات، وتم اعتماد الرقم الفعلي من النظام."
     );
@@ -649,7 +656,14 @@ let customer = foundCustomer;
     return;
   }
 
+  quoteLoadVersionRef.current += 1;
+  forceNewQuoteRef.current = true;
+  const url = new URL(window.location.href);
+  url.searchParams.delete("quoteId");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+
   setEditingQuoteId(null);
+  setShowEditingNotice(false);
   setQuoteNo("");
   const newDate = new Date().toISOString().slice(0, 10);
   setFields({
@@ -1134,9 +1148,9 @@ let customer = foundCustomer;
         }
       `}</style>
 
-      <div className="no-print mx-auto mb-6 flex max-w-7xl flex-wrap items-center justify-between gap-3">
+      <div className="no-print mx-auto mb-6 flex max-w-7xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <div>
-          <h1 className="text-2xl font-bold">نظام عروض الأسعار</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">نظام عروض الأسعار</h1>
           <p className="mt-1 text-sm text-slate-500">
             شركة عبدالله العزاز وشريكه المحدوده
           </p>
@@ -1146,7 +1160,7 @@ let customer = foundCustomer;
           <button
             type="button"
             onClick={newQuote}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
             عرض جديد
           </button>
@@ -1154,7 +1168,7 @@ let customer = foundCustomer;
           <button
             type="button"
             onClick={saveDraft}
-            className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
           >
             {editingQuoteId ? "حفظ التعديلات" : "حفظ المسودة"}
           </button>
@@ -1162,7 +1176,7 @@ let customer = foundCustomer;
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
           >
             طباعة / PDF
           </button>
@@ -1170,19 +1184,19 @@ let customer = foundCustomer;
       </div>
 
       {message && (
-        <p className="no-print mx-auto mb-4 max-w-7xl rounded-lg bg-white p-3 text-sm">
+        <p className="no-print mx-auto mb-4 max-w-7xl rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-sm">
           {message}
         </p>
       )}
 
-      {editingQuoteId && (
-        <p className="no-print mx-auto mb-4 max-w-7xl rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+      {showEditingNotice && editingQuoteId && (
+        <p className="no-print mx-auto mb-4 max-w-7xl rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 shadow-sm">
           أنتِ تعدّلين عرض السعر {quoteNo}. الحفظ سيحدّث العرض نفسه ولن ينشئ عرضًا جديدًا.
         </p>
       )}
 
       <div className="print-area mx-auto max-w-7xl space-y-5">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <div className="print-letter hidden">
             <div className="print-meta">
               <div>
@@ -1229,9 +1243,9 @@ let customer = foundCustomer;
               )}
             </div>
           </div>
-          <div className="no-print flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
+          <div className="no-print flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                 شركة عبدالله العزاز وشريكه المحدوده
               </h2>
               <p className="mt-1 text-sm text-slate-500">عرض سعر</p>
@@ -1266,7 +1280,7 @@ let customer = foundCustomer;
             </label>
           </div>
 
-          <h3 className="no-print mb-4 mt-6 border-r-4 border-blue-800 pr-3 text-lg font-bold">
+          <h3 className="no-print mb-4 mt-6 border-r-4 border-slate-700 pr-3 text-lg font-bold text-slate-900">
             بيانات العميل والعرض
           </h3>
 
@@ -1277,7 +1291,7 @@ let customer = foundCustomer;
                   اسم العميل / الشركة
                 </span>
                 <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                   value={fields.customer}
                   autoComplete="off"
                   onFocus={() => setShowCustomerOptions(true)}
@@ -1365,8 +1379,8 @@ let customer = foundCustomer;
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-bold">تفاصيل المواد والأسعار</h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -1376,13 +1390,13 @@ let customer = foundCustomer;
             <button
               type="button"
               onClick={addItem}
-              className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
             >
               + إضافة مادة
             </button>
           </div>
 
-          <div className="no-print hidden md:block overflow-x-auto">
+          <div className="no-print hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
             <table className="w-full min-w-[1100px] border-collapse text-right text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
@@ -1402,7 +1416,7 @@ let customer = foundCustomer;
 
               <tbody>
                 {items.map((item, index) => (
-                  <tr key={index} className="border-b border-slate-200">
+                  <tr key={index} className="border-b border-slate-200 transition-colors hover:bg-slate-50">
                     <td className="p-2 text-center">{index + 1}</td>
 
                     {columns.map((column) => (
@@ -1573,7 +1587,7 @@ let customer = foundCustomer;
                   <th style={{ width: "8%" }}>الوحدة</th>
                   <th style={{ width: "8%" }}>الكمية</th>
                   <th style={{ width: "11%" }}>السعر</th>
-                  <th style={{ width: "11%" }}>الإجمالي</th>
+                  <th style={{ width: "11%" }}>الإجمالي قبل الضريبة</th>
                   <th style={{ width: "10%" }}>الضريبة 15%</th>
                   <th style={{ width: "16%" }}>الإجمالي شامل الضريبة</th>
                 </tr>
@@ -1596,9 +1610,9 @@ let customer = foundCustomer;
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="no-print border-r-4 border-blue-800 pr-3 text-lg font-bold">
+            <h3 className="no-print border-r-4 border-slate-700 pr-3 text-lg font-bold text-slate-900">
               ملخص المبالغ
             </h3>
             <span className="no-print text-xs text-slate-500">
@@ -1650,8 +1664,8 @@ let customer = foundCustomer;
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="no-print mb-4 border-r-4 border-blue-800 pr-3 text-lg font-bold">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+          <h3 className="no-print mb-4 border-r-4 border-slate-700 pr-3 text-lg font-bold text-slate-900">
             الشروط والملاحظات
           </h3>
 

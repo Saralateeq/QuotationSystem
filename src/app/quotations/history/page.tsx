@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -17,6 +16,22 @@ type Quotation = {
     | { name: string }[]
     | null;
 };
+
+function statusLabel(status: string | null) {
+  switch (status) {
+    case "sent":
+      return "مرسل";
+    case "accepted":
+      return "مقبول";
+    case "rejected":
+      return "مرفوض";
+    case "draft":
+    case null:
+      return "مسودة";
+    default:
+      return status;
+  }
+}
 
 export default function QuotationHistoryPage() {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
@@ -63,7 +78,8 @@ export default function QuotationHistoryPage() {
       quote.quote_number,
       quote.subject,
       customer,
-      quote.status,
+      statusLabel(quote.status),
+      quote.quote_date,
     ]
       .filter(Boolean)
       .join(" ")
@@ -77,142 +93,152 @@ export default function QuotationHistoryPage() {
   };
 
   const money = (value: number | null) =>
-    `${Number(value ?? 0).toLocaleString("en-US", {
+    new Intl.NumberFormat("ar-SA", {
+      style: "currency",
+      currency: "SAR",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    })} ر.س`;
+    }).format(Number(value ?? 0));
 
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-slate-50 p-5 text-slate-800 md:p-10"
+      className="min-h-screen bg-slate-100 p-4 text-slate-900 md:p-8"
     >
       <div className="mx-auto max-w-7xl">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
+            <h1 className="text-2xl font-bold">سجل عروض الأسعار</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              عرض عروض الأسعار المحفوظة والبحث عنها وفتحها.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
             <Link
               href="/"
-              className="text-sm text-slate-500 hover:text-[#173d5b]"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
             >
               الرئيسية
             </Link>
 
-            <h1 className="mt-3 text-2xl font-bold text-[#173d5b]">
-              سجل عروض الأسعار
-            </h1>
-
-            <p className="mt-2 text-sm text-slate-500">
-              جميع العروض المحفوظة في النظام، مرتبة من الأحدث إلى الأقدم.
-            </p>
+            <Link
+              href="/quotations"
+              className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
+            >
+              + عرض سعر جديد
+            </Link>
           </div>
-
-          <Link
-            href="/quotations"
-            className="rounded-xl bg-[#173d5b] px-5 py-3 text-sm font-semibold text-white hover:bg-[#245779]"
-          >
-            + عرض سعر جديد
-          </Link>
         </header>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold">جميع العروض ({filtered.length})</h2>
+        <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <label
+            htmlFor="quotation-history-search"
+            className="mb-2 block text-sm font-semibold"
+          >
+            البحث في السجل
+          </label>
 
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحثي برقم العرض أو اسم العميل..."
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#173d5b] sm:max-w-sm"
-            />
-          </div>
+          <input
+            id="quotation-history-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="ابحث برقم العرض أو اسم العميل أو الموضوع..."
+            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-100"
+          />
 
-          {loading ? (
-            <p className="py-12 text-center text-sm text-slate-500">
-              جارٍ تحميل العروض...
-            </p>
-          ) : error ? (
-            <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
-              {error}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="font-semibold text-slate-700">
-                لا توجد عروض لعرضها
-              </p>
-              <p className="mt-2 text-sm text-slate-500">
-                {search
-                  ? "جرّبي البحث بكلمة أخرى."
-                  : "ستظهر هنا العروض المحفوظة في قاعدة البيانات."}
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-right text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                    <th className="px-4 py-4 font-medium">رقم العرض</th>
-                    <th className="px-4 py-4 font-medium">التاريخ</th>
-                    <th className="px-4 py-4 font-medium">العميل</th>
-                    <th className="px-4 py-4 font-medium">الموضوع</th>
-                    <th className="px-4 py-4 font-medium">الإجمالي</th>
-                    <th className="px-4 py-4 font-medium">الحالة</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filtered.map((quote) => {
-                    const customer = Array.isArray(quote.customers)
-                      ? quote.customers[0]?.name
-                      : quote.customers?.name;
-
-                    return (
-                      <tr
-                        key={quote.id}
-                        onClick={() => openQuotation(quote.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            openQuotation(quote.id);
-                          }
-                        }}
-                        role="link"
-                        tabIndex={0}
-                        title="اضغطي لفتح عرض السعر كاملًا"
-                        className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
-                      >
-                        <td className="px-4 py-4 font-semibold text-[#173d5b]">
-                          {quote.quote_number}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4">
-                          {quote.quote_date || "—"}
-                        </td>
-                        <td className="px-4 py-4">{customer || "—"}</td>
-                        <td className="px-4 py-4">{quote.subject || "—"}</td>
-                        <td className="whitespace-nowrap px-4 py-4 font-semibold">
-                          {money(quote.total)}
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs">
-                            {quote.status || "غير محدد"}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <p className="mt-3 text-sm text-slate-500">
+            عدد العروض: {filtered.length}
+          </p>
         </section>
 
-        <div className="mt-5">
-          <Link
-            href="/quotations"
-            className="text-sm font-semibold text-[#173d5b] hover:underline"
-          >
-            ← العودة إلى نموذج عرض السعر
-          </Link>
-        </div>
+        {error && (
+          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500 shadow-sm">
+            جارٍ تحميل العروض...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <h2 className="font-bold">لا توجد عروض أسعار مطابقة</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              {search.trim()
+                ? "جرّبي البحث بكلمة أخرى."
+                : "ستظهر هنا العروض المحفوظة في قاعدة البيانات."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[950px] text-right text-sm">
+              <thead className="bg-slate-800 text-white">
+                <tr>
+                  <th className="px-4 py-4 font-semibold">رقم العرض</th>
+                  <th className="px-4 py-4 font-semibold">التاريخ</th>
+                  <th className="px-4 py-4 font-semibold">العميل</th>
+                  <th className="px-4 py-4 font-semibold">الموضوع</th>
+                  <th className="px-4 py-4 font-semibold">الإجمالي</th>
+                  <th className="px-4 py-4 font-semibold">الحالة</th>
+                  <th className="px-4 py-4 font-semibold">الإجراء</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filtered.map((quote) => {
+                  const customer = Array.isArray(quote.customers)
+                    ? quote.customers[0]?.name
+                    : quote.customers?.name;
+
+                  return (
+                    <tr
+                      key={quote.id}
+                      className="border-b border-slate-100 last:border-0 transition hover:bg-slate-50"
+                    >
+                      <td className="whitespace-nowrap px-4 py-4 font-bold">
+                        {quote.quote_number || "—"}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-4">
+                        {quote.quote_date || "—"}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        {customer || "غير محدد"}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        {quote.subject || "—"}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-4 font-semibold">
+                        {money(quote.total)}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">
+                          {statusLabel(quote.status) || "غير محدد"}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <button
+                          type="button"
+                          onClick={() => openQuotation(quote.id)}
+                          className="whitespace-nowrap rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
+                        >
+                          فتح / تعديل / طباعة
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </main>
   );
