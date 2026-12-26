@@ -701,6 +701,11 @@ let customer = foundCustomer;
       <style jsx global>{`
         @page {
           size: letter portrait;
+          /* Leave space below the first-page title box on preprinted letterhead. */
+          margin: 55mm 12mm 12mm;
+        }
+
+        @page :first {
           margin: 12mm;
         }
 
